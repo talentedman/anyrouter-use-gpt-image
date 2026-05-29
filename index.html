@@ -139,7 +139,7 @@
 
     /* ====== 右栏：实时面板 ====== */
     .side-panel {
-      display: flex; flex-direction: column; gap: 8px; min-height: 520px;
+      display: flex; flex-direction: column; gap: 8px; max-height: 600px;
       border-left: 1px solid #1f2937; padding-left: 16px;
     }
     @media (max-width: 860px) {
@@ -174,7 +174,7 @@
     .event-log {
       display: none; flex: 1;
       border: 1px solid #1a2236; border-radius: 8px; background: #0a0f18;
-      overflow-y: auto; font-size: 12px; min-height: 200px;
+      overflow-y: auto; font-size: 14px; min-height: 200px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .event-log.active { display: block; }
@@ -197,7 +197,7 @@
       font-size: 12px; background: #0a0f18; border: 1px solid #1a2236;
       color: #9ca3af; overflow-y: auto; white-space: pre-wrap;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      max-height: 180px;
+      max-height: 400px;
     }
     .text-stream.active { display: block; }
 
@@ -997,7 +997,7 @@
           els.genBtn.textContent = '重新生成';
           appendEvent('event', `HTTP请求失败 ${response.status} — ${errText}`);
           els.statusBar.className = 'status-bar err';
-          els.statusBar.textContent = `请求失败！HTTP ${response.status}${errText ? '\n' + errText.slice(0, 500) : ''}`;
+          els.statusBar.textContent = `请求失败！HTTP ${response.status}${errText ? '\n' + errText : ''}`;
           return;
         }
 
@@ -1021,9 +1021,7 @@
 
             if (trimmed.startsWith('event: ')) {
               const eventName = trimmed.slice(7);
-              if (eventName !== 'response.output_text.delta') {
-                appendEvent('event', eventName);
-              }
+              appendEvent('event', eventName);
               continue;
             }
 
@@ -1077,14 +1075,18 @@
                   els.textStream.textContent += delta;
                   els.textStream.scrollTop = els.textStream.scrollHeight;
                   els.statTextLen.textContent = `📝 文本: ${collectedText.join('').length} 字`;
+                  // appendEvent('text', `delta #${collectedText.length}: "${delta}"`);
                   if (collectedText.length % 5 === 1) {
                     appendEvent('text', `已接收 ${collectedText.length} 个 delta (累计 ${collectedText.join('').length} 字)`);
                   }
                 }
 
-                if (!data.delta && eventCount % 3 === 0) {
-                  const keys = Object.keys(data).slice(0, 3).join(', ');
-                  appendEvent('data', keys ? `{ ${keys}... }` : `[${typeof data}]`);
+                if (!data.delta) {
+                  // const ignoreTypeArr = ['response.created', 'response.in_progress']
+                  // if (ignoreTypeArr.includes(data.type)) continue;
+                  if (data.error) {
+                    appendEvent('data', JSON.stringify(data));
+                  }
                 }
               } catch {}
             }
